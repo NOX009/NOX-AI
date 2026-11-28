@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOX AI</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #07111f;
+    color: white;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+header {
+    width: 100%;
+    padding: 22px;
+    text-align: center;
+    border-bottom: 1px solid #173d5c;
+    color: #42c8ff;
+    letter-spacing: 4px;
+}
+
+.status {
+    color: #35e69a;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+main {
+    width: 92%;
+    max-width: 650px;
+    margin-top: 35px;
+    text-align: center;
+}
+
+.orb {
+    width: 180px;
+    height: 180px;
+    margin: 20px auto;
+    border-radius: 50%;
+    background: radial-gradient(circle, #49d9ff, #1261a5, #07111f 72%);
+    box-shadow: 0 0 45px #168edb;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    50% { transform: scale(1.07); }
+}
+
+h1 {
+    color: #53caff;
+}
+
+.chat {
+    background: #10243a;
+    border: 1px solid #20476b;
+    border-radius: 15px;
+    padding: 18px;
+    min-height: 130px;
+    margin-top: 30px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 15px;
+    border-radius: 25px;
+    border: 1px solid #24608c;
+    background: #10243a;
+    color: white;
+    outline: none;
+}
+
+button {
+    border: none;
+    border-radius: 25px;
+    padding: 13px 18px;
+    background: #087fcb;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #16a8fa;
+}
+
+#mic {
+    font-size: 20px;
+}
+
+footer {
+    margin: 35px;
+    color: #68849d;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    J.A.R.V.I.S
+    <div class="status">● SYSTEM ONLINE</div>
+</header>
+
+<main>
+    <div class="orb"></div>
+
+    <h1>Salom, Ustoz!</h1>
+    <p>Men sizning shaxsiy yordamchingizman.</p>
+
+    <div class="chat" id="chat">
+        <b>JARVIS:</b> Assalomu alaykum! Men ishga tayyorman.
+    </div>
+
+    <div class="controls">
+        <input id="command" placeholder="Buyruq yozing...">
+        <button onclick="send()">Yuborish</button>
+        <button id="mic" onclick="listen()">🎙️</button>
+    </div>
+</main>
+
+<footer>JARVIS AI • PERSONAL ASSISTANT</footer>
+
+<script>
+function send() {
+    const input = document.getElementById("command");
+    const chat = document.getElementById("chat");
+    const value = input.value.trim().toLowerCase();
+
+    if (!value) return;
+
+    let answer = "Bu buyruqni hali o‘rganmadim, ustoz.";
+
+    if (value.includes("salom")) {
+        answer = "Assalomu alaykum, ustoz! Sizga qanday yordam beray?";
+    } else if (value.includes("isming")) {
+        answer = "Mening ismim JARVIS. Sizning shaxsiy yordamchingizman.";
+    } else if (value.includes("vaqt")) {
+        answer = "Hozirgi vaqt: " + new Date().toLocaleTimeString();
+    } else if (value.includes("sana")) {
+        answer = "Bugungi sana: " + new Date().toLocaleDateString();
+    } else if (value.includes("rahmat")) {
+        answer = "Har doim xizmatingizdaman, ustoz!";
+    } else if (value.includes("holat")) {
+        answer = "Barcha interfeys tizimlari ishlayapti.";
+    }
+
+    chat.innerHTML = "<b>Siz:</b> " + escapeHTML(input.value) +
+        "<br><br><b>JARVIS:</b> " + escapeHTML(answer);
+
+    input.value = "";
+}
+
+function escapeHTML(text) {
+    return text.replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+function listen() {
+    const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert("Ovozli boshqaruv uchun Chrome brauzeridan foydalaning.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "uz-UZ";
+    recognition.onresult = function(event) {
+        document.getElementById("command").value =
+            event.results[0][0].transcript;
+        send();
+    };
+
+    recognition.start();
+}
+</script>
+
+</body>
+</html>
