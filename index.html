@@ -141,44 +141,60 @@ footer {
 <footer>JARVIS AI • PERSONAL ASSISTANT</footer>
 
 <script>
-function send() {
+function send()
+async function send() {
     const input = document.getElementById("command");
     const chat = document.getElementById("chat");
-    const value = input.value.trim().toLowerCase();
+    const message = input.value.trim();
 
-    if (!value) return;
+    if (!message) return;
 
-    let answer = "Bu buyruqni hali o‘rganmadim, ustoz.";
+    const button = document.querySelector(".controls button");
+    button.disabled = true;
 
-    if (value.includes("salom")) {
-        answer = "Assalomu alaykum, ustoz! Sizga qanday yordam beray?";
-    } else if (value.includes("isming")) {
-        answer = "Mening ismim JARVIS. Sizning shaxsiy yordamchingizman.";
-    } else if (value.includes("vaqt")) {
-        answer = "Hozirgi vaqt: " + new Date().toLocaleTimeString();
-    } else if (value.includes("sana")) {
-        answer = "Bugungi sana: " + new Date().toLocaleDateString();
-    } else if (value.includes("rahmat")) {
-        answer = "Har doim xizmatingizdaman, ustoz!";
-    } else if (value.includes("holat")) {
-        answer = "Barcha interfeys tizimlari ishlayapti.";
-    }
-
-    chat.innerHTML = "<b>Siz:</b> " + escapeHTML(input.value) +
-        "<br><br><b>JARVIS:</b> " + escapeHTML(answer);
+    chat.innerHTML =
+        "<b>Siz:</b> " + escapeHTML(message) +
+        "<br><br><b>NOX:</b> Fikrlayapman...";
 
     input.value = "";
+
+    try {
+        const response = await fetch(
+            "https://nox-ai-brain.shuxrattojiboyev09.workers.dev/",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    message: message
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.error || "Serverda xatolik yuz berdi."
+            );
+        }
+
+        chat.innerHTML =
+            "<b>Siz:</b> " + escapeHTML(message) +
+            "<br><br><b>NOX:</b> " +
+            escapeHTML(data.reply || "Javob kelmadi.");
+
+    } catch (error) {
+        chat.innerHTML =
+            "<b>Siz:</b> " + escapeHTML(message) +
+            "<br><br><b>NOX:</b> " +
+            escapeHTML(error.message);
+    } finally {
+        button.disabled = false;
+    }
 }
 
-function escapeHTML(text) {
-    return text.replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[char]);
-}
 
 function listen() {
     const SpeechRecognition =
