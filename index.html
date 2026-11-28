@@ -187,7 +187,15 @@ chat.innerHTML =
     "<br><br><b>NOX:</b> " +
     escapeHTML(reply);
 
-speak(reply);
+try {
+    await speak(reply);
+} catch (voiceError) {
+    console.error("NOX voice error:", voiceError);
+    chat.innerHTML +=
+        "<br><br><small>Ovoz: " +
+        escapeHTML(voiceError.message) +
+        "</small>";
+}
 
 
     } catch (error) {
@@ -209,12 +217,44 @@ function escapeHTML(text) {
         "'": "&#039;"
     })[char]);
 }
-    
-function speak(text) {
-    if (!("speechSynthesis" in window)) {
-        console.log("Ovoz chiqarish mavjud emas.");
-        return;
+  
+async function speak(text) {
+    const response = await fetch(
+        "https://nox-ai-brain.shuxrattojiboyev09.workers.dev/speak",
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                text: text
+            })
+        }
+    );
+
+    if (response.status === 202) {
+        throw new Error(
+            "Ovoz yaratish navbatda. Keyinroq sinab ko'ring."
+        );
     }
+
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(
+            error.error || "Ovoz yaratishda xatolik."
+        );
+    }
+
+    const audioBlob = await response.blob();
+    const audioUrl = URL.createObjectURL(audioBlob);
+    const audio = new Audio(audioUrl);
+
+    audio.onended = () => URL.revokeObjectURL(audioUrl);
+    audio.onerror = () => URL.revokeObjectURL(audioUrl);
+
+    await audio.play();
+}
+
 
     window.speechSynthesis.cancel();
 
