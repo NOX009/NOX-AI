@@ -179,10 +179,16 @@ async function send() {
             );
         }
 
-        chat.innerHTML =
-            "<b>Siz:</b> " + escapeHTML(message) +
-            "<br><br><b>NOX:</b> " +
-            escapeHTML(data.reply || "Javob kelmadi.");
+      
+const reply = data.reply || "Javob kelmadi.";
+
+chat.innerHTML =
+    "<b>Siz:</b> " + escapeHTML(message) +
+    "<br><br><b>NOX:</b> " +
+    escapeHTML(reply);
+
+speak(reply);
+
 
     } catch (error) {
         chat.innerHTML =
@@ -203,6 +209,35 @@ function escapeHTML(text) {
         "'": "&#039;"
     })[char]);
 }
+    
+function speak(text) {
+    if (!("speechSynthesis" in window)) {
+        console.log("Ovoz chiqarish mavjud emas.");
+        return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const voice = new SpeechSynthesisUtterance(text);
+
+    voice.lang = "uz-UZ";
+    voice.rate = 1;
+    voice.pitch = 1;
+    voice.volume = 1;
+
+    const voices = window.speechSynthesis.getVoices();
+
+    const uzbekVoice = voices.find(v =>
+        v.lang.toLowerCase().startsWith("uz")
+    );
+
+    if (uzbekVoice) {
+        voice.voice = uzbekVoice;
+    }
+
+    window.speechSynthesis.speak(voice);
+}
+
 
 
 
