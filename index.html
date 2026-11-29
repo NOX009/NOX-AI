@@ -217,67 +217,128 @@ function escapeHTML(text) {
         "'": "&#039;"
     })[char]);
 }
-  
+    
 async function speak(text) {
-    const response = await fetch(
-        "https://nox-ai-brain.shuxrattojiboyev09.workers.dev/speak",
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                text: text
-            })
+    const base =
+        "https://nox-ai-brain.shuxrattojiboy09.workers.dev";
+
+    const response = await fetch(base + "/speak", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ text })
+    });
+
+    let audioBlob;
+
+    // Audio darhol tayyor bo'lsa
+    if (response.status === 200) {
+        const type =
+            response.headers.get("Content-Type") || "";
+
+        if (!type.includes("audio/")) {
+            throw new Error("Server audio qaytarmadi.");
         }
-    );
 
-    if (response.status === 202) {
-        throw new Error(
-            "Ovoz yaratish navbatda. Keyinroq sinab ko'ring."
-        );
+        audioBlob = await response.blob();
     }
 
-    if (!response.ok) {
-        const error = await response.json();
-        throw new Error(
-            error.error || "Ovoz yaratishda xatolik."
-        );
+    // Audio tayyorlanayotgan bo'lsa
+    else if (response.status === 202) {
+        const job = await response.json();
+        const id = job.generationId;
+
+        if (!id) {
+            throw new Error("Audio ID olinmadi.");
+        }
+
+        let ready = false;
+
+        for (let attempt = 0; attempt < 20; attempt++) {
+            await new Promise(resolve =>
+                setTimeout(resolve, 1500)
+            );
+
+            const statusResponse = await fetch(
+                base + "/speak-status?id=" +
+                encodeURIComponent(id)
+            );
+
+            if (statusResponse.status === 202) {
+                const status = await statusResponse.json();
+
+                if (status.error && !status.status) {
+                    throw new Error(status.error);
+                }
+
+                continue;
+            }
+
+            if (!statusResponse.ok) {
+                throw new Error(
+                    "Audio holatini olishda xatolik."
+                );
+            }
+
+            const type =
+                statusResponse.headers.get("Content-Type") || "";
+
+            if (!type.includes("audio/")) {
+                throw new Error("Audio formati noto'g'ri.");
+            }
+
+            audioBlob = await statusResponse.blob();
+            ready = true;
+            break;
+        }
+
+        if (!ready) {
+            throw new Error(
+                "Ovoz tayyorlanishi uzoq davom etdi."
+            );
+        }
     }
 
-    const audioBlob = await response.blob();
+    else {
+        let message = "Ovoz yaratishda xatolik.";
+
+        try {
+            const error = await response.json();
+            message = error.error || message;
+        } catch {}
+
+        throw new Error(message);
+    }
+
+    // Sardor ovozini ijro etish
     const audioUrl = URL.createObjectURL(audioBlob);
     const audio = new Audio(audioUrl);
 
-    audio.onended = () => URL.revokeObjectURL(audioUrl);
-    audio.onerror = () => URL.revokeObjectURL(audioUrl);
+    await new Promise((resolve, reject) => {
+        const cleanup = () =>
+            URL.revokeObjectURL(audioUrl);
 
-    await audio.play();
+        audio.onended = () => {
+            cleanup();
+            resolve();
+        };
+
+        audio.onerror = () => {
+            cleanup();
+            reject(new Error("Audio ijro etilmadi."));
+        };
+
+        audio.play().catch(() => {
+            cleanup();
+            reject(new Error(
+                "Brauzer ovozni ijro eta olmadi."
+            ));
+        });
+    });
 }
 
-
-    window.speechSynthesis.cancel();
-
-    const voice = new SpeechSynthesisUtterance(text);
-
-    voice.lang = "uz-UZ";
-    voice.rate = 1;
-    voice.pitch = 1;
-    voice.volume = 1;
-
-    const voices = window.speechSynthesis.getVoices();
-
-    const uzbekVoice = voices.find(v =>
-        v.lang.toLowerCase().startsWith("uz")
-    );
-
-    if (uzbekVoice) {
-        voice.voice = uzbekVoice;
-    }
-
-    window.speechSynthesis.speak(voice);
-}
-
+  
 
 
 
