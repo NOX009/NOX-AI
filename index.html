@@ -255,7 +255,7 @@ async function speak(text) {
 
         let ready = false;
 
-        for (let attempt = 0; attempt < 20; attempt++) {
+        for (let attempt = 0; attempt < 40; attempt++) {
             await new Promise(resolve =>
                 setTimeout(resolve, 1500)
             );
